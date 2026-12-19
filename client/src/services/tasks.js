@@ -1,4 +1,4 @@
-import api from './api'
+import api from './api.js'
 
 export async function fetchTasks(params = {}) {
   const { data } = await api.get('/tasks', { params })
@@ -10,7 +10,23 @@ export async function createTask(payload) {
   return data.task
 }
 
+export async function saveTask(taskId, payload, request = api.request.bind(api)) {
+  if (taskId === 'undefined' || taskId === 'null') {
+    throw new Error('A valid task ID is required when editing a task')
+  }
+
+  const config = taskId
+    ? { method: 'put', url: `/tasks/${taskId}`, data: payload }
+    : { method: 'post', url: '/tasks', data: payload }
+  const { data } = await request(config)
+  return data.task
+}
+
 export async function updateTask(taskId, payload) {
+  if (typeof taskId !== 'string' || !taskId.trim() || taskId === 'undefined' || taskId === 'null') {
+    throw new Error('A valid task ID is required to update a task')
+  }
+
   const { data } = await api.put(`/tasks/${taskId}`, payload)
   return data.task
 }

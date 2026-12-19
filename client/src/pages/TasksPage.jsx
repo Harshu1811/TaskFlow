@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { CirclePlus, Search, Trash2 } from 'lucide-react'
 import { fetchProjects } from '../services/projects'
-import { createTask, deleteTask, fetchTasks, updateTask } from '../services/tasks'
+import { deleteTask, fetchTasks, saveTask } from '../services/tasks'
 import useWorkspaces from '../context/useWorkspaces'
 import useAuth from '../context/useAuth'
 import TaskDialog from '../components/TaskDialog'
@@ -86,17 +86,14 @@ export default function TasksPage() {
 
   const refresh = useCallback(() => setRefreshKey((key) => key + 1), [])
 
-  const saveTask = async (payload) => {
+  const handleSaveTask = async (payload) => {
     setSaving(true)
     setFormError('')
     try {
-      if (editing?._id) {
-        const updates = { ...payload }
-        delete updates.projectId
-        await updateTask(editing._id, updates)
-      } else {
-        await createTask(payload)
-      }
+      const taskId = editing?._id
+      const requestPayload = { ...payload }
+      if (taskId) delete requestPayload.projectId
+      await saveTask(taskId, requestPayload)
       setEditing(null)
       refresh()
     } catch (requestError) {
@@ -161,7 +158,7 @@ export default function TasksPage() {
         )}
       </section>
 
-      {editing !== null && <TaskDialog task={editing?._id ? editing : null} projects={editing?._id ? projects : manageableProjects} onClose={() => setEditing(null)} onSave={saveTask} saving={saving} error={formError} {...(editing?._id ? taskPermissions(editing) : {})} />}
+      {editing !== null && <TaskDialog task={editing?._id ? editing : null} projects={editing?._id ? projects : manageableProjects} onClose={() => setEditing(null)} onSave={handleSaveTask} saving={saving} error={formError} {...(editing?._id ? taskPermissions(editing) : {})} />}
     </div>
   )
 }

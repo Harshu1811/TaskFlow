@@ -3,7 +3,7 @@ import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, closestCorners,
 import { CSS } from '@dnd-kit/utilities'
 import { CalendarDays, CirclePlus, GripVertical } from 'lucide-react'
 import { fetchProjects } from '../services/projects'
-import { fetchTasks, updateTask } from '../services/tasks'
+import { fetchTasks, saveTask, updateTask } from '../services/tasks'
 import useWorkspaces from '../context/useWorkspaces'
 import useAuth from '../context/useAuth'
 import TaskDialog from '../components/TaskDialog'
@@ -138,13 +138,14 @@ export default function BoardPage() {
     if (destination) changeStatus(task, destination)
   }
 
-  const saveTask = async (payload) => {
+  const handleSaveTask = async (payload) => {
     setSaving(true)
     setFormError('')
     try {
-      const updates = { ...payload }
-      delete updates.projectId
-      await updateTask(editing._id, updates)
+      const taskId = editing?._id
+      const requestPayload = { ...payload }
+      if (taskId) delete requestPayload.projectId
+      await saveTask(taskId, requestPayload)
       setEditing(null)
       setRefreshKey((key) => key + 1)
     } catch (requestError) {
@@ -187,7 +188,7 @@ export default function BoardPage() {
           task={editing?._id ? editing : null}
           projects={projects}
           onClose={() => setEditing(null)}
-          onSave={saveTask}
+          onSave={handleSaveTask}
           saving={saving}
           error={formError}
           canManage={editing?._id ? (
